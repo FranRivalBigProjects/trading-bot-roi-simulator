@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Bot ROI Simulator</title>
+<meta name="description" content="Simulate expected compound growth of a trading bot based on win rate, average win, average loss, and number of trades.">
+<meta name="google-site-verification" content="REPLACE_WITH_YOUR_VERIFICATION_CODE">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0f12;color:#d7dbe0;font-family:'JetBrains Mono',monospace;line-height:1.6;padding:24px 16px 60px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:22px;color:#7ee787;margin-bottom:6px}
+.subtitle{color:#8b949e;font-size:14px;margin-bottom:24px}
+.panel{background:#14171a;border:1px solid #2a2f36;border-radius:6px;padding:18px;margin-bottom:20px}
+.panel h2{font-size:15px;color:#58a6ff;margin-bottom:12px}
+label{display:block;font-size:12px;color:#8b949e;margin:10px 0 4px}
+input[type=number]{width:100%;background:#0a0c0e;border:1px solid #2a2f36;border-radius:4px;color:#d7dbe0;font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px}
+.row-2{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:560px){.row-2{grid-template-columns:1fr 1fr;gap:12px}}
+.btn{background:#238636;color:#fff;border:none;border-radius:4px;padding:10px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;cursor:pointer;margin-top:12px}
+.info-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #1c2026}
+.info-row span:first-child{color:#8b949e}
+.info-row span:last-child{color:#7ee787;font-weight:500}
+article{font-size:13px;color:#a9b1bb;margin-top:26px}
+article h2{font-size:15px;color:#58a6ff;margin:16px 0 8px}
+article p{margin-bottom:8px}
+footer{text-align:center;font-size:11px;color:#4a5158;margin-top:34px}
+</style></head>
+<body><div class="wrap">
+<h1>Trading Bot ROI Simulator</h1>
+<p class="subtitle">Project compound growth based on win rate and average win/loss size per trade.</p>
+<div class="panel">
+<div class="row-2">
+<div><label>Starting capital</label><input type="number" id="capital" value="1000"></div>
+<div><label>Number of trades</label><input type="number" id="numTrades" value="100"></div>
+</div>
+<div class="row-2">
+<div><label>Win rate (%)</label><input type="number" id="winRate" value="55"></div>
+<div><label>Risk per trade (% of balance)</label><input type="number" id="riskPct" value="2"></div>
+</div>
+<div class="row-2">
+<div><label>Avg win (multiple of risk, e.g. 1.5)</label><input type="number" id="winMultiple" value="1.5" step="0.1"></div>
+<div><label>Avg loss (multiple of risk, usually 1)</label><input type="number" id="lossMultiple" value="1" step="0.1"></div>
+</div>
+<button class="btn" id="calcBtn">Simulate</button>
+<div id="results" style="margin-top:14px;"></div>
+</div>
+<article><h2>Reading This Simulation</h2><p>This is an expected-value projection assuming a consistent win rate and consistent risk-reward ratio, which real markets rarely deliver exactly. Use it to sanity-check whether a strategy's edge, position sizing, and trade frequency are large enough to matter, not as a guarantee of future results.</p></article>
+<footer>Client-side tool. All calculations run locally in your browser. Not financial advice.</footer>
+</div>
+<script>
+function infoRow(label,value){ return '<div class="info-row"><span>'+label+'</span><span>'+value+'</span></div>'; }
+function simulate(){
+  var capital=parseFloat(document.getElementById('capital').value);
+  var numTrades=parseInt(document.getElementById('numTrades').value,10);
+  var winRate=parseFloat(document.getElementById('winRate').value)/100;
+  var riskPct=parseFloat(document.getElementById('riskPct').value)/100;
+  var winMultiple=parseFloat(document.getElementById('winMultiple').value);
+  var lossMultiple=parseFloat(document.getElementById('lossMultiple').value);
+
+  if(!capital || !numTrades || isNaN(winRate)){
+    document.getElementById('results').innerHTML='Fill in all fields.';
+    return;
+  }
+
+  var expectedReturnPerTrade = (winRate*winMultiple*riskPct) - ((1-winRate)*lossMultiple*riskPct);
+  var balance=capital;
+  var i;
+  for(i=0;i<numTrades;i++){
+    balance=balance*(1+expectedReturnPerTrade);
+  }
+
+  var totalReturnPct=((balance-capital)/capital)*100;
+  var edge = (winRate*winMultiple) - ((1-winRate)*lossMultiple);
+
+  var html='';
+  html+=infoRow('Expected return per trade', (expectedReturnPerTrade*100).toFixed(3)+'%');
+  html+=infoRow('Strategy edge (R multiple)', edge.toFixed(3));
+  html+=infoRow('Projected ending balance', '$'+balance.toFixed(2));
+  html+=infoRow('Total projected return', totalReturnPct.toFixed(1)+'%');
+  document.getElementById('results').innerHTML=html;
+}
+document.getElementById('calcBtn').addEventListener('click',simulate);
+simulate();
+</script>
+</body></html>
